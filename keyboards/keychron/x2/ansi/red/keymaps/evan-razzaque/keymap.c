@@ -14,12 +14,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "rgb_matrix/rgb_matrix.h"
 #include QMK_KEYBOARD_H
 #include "keychron_common.h"
 #include "keychron_ft_common.h"
 #include "action.h"
-#include "gpio.h"
 
 enum layers {
     WIN_BASE,
@@ -64,6 +62,17 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 // clang-format on
 
+#define ko_make_with_negmods_and_action(_modifiers, _key, _negative_mods, _action, _context) \
+    ((const key_override_t) {                                                                \
+        .layers                                 = (1 << 0),                                  \
+        .options                                = ko_option_activation_trigger_down,         \
+        .trigger_mods                           = (_modifiers),                              \
+        .negative_mod_mask                      = (_negative_mods),                          \
+        .trigger                                = (_key),                                    \
+        .custom_action                          = (_action),                                 \
+        .context                                = (_context),                                \
+    })
+
 // Prevents activation of the menu bar for programs that have one
 #define alt_key_override(__code) \
     tap_code(KC_LCTL);\
@@ -102,45 +111,22 @@ bool delete_line(bool activated, void *context) {
     return false;
 }
 
-const key_override_t start_line_override = {
-    .layers = (1 << 0),
-    .options = ko_option_activation_trigger_down,
-    .trigger_mods = MOD_BIT_LALT,
-    .negative_mod_mask = ~(MOD_BIT_LALT | MOD_BIT_LSHIFT),
-    .trigger = KC_LEFT,
-    .custom_action = navigate_line,
-    .context = (void *) KC_HOME
-};
 
-const key_override_t end_line_override = {
-    .layers = (1 << 0),
-    .options = ko_option_activation_trigger_down,
-    .trigger_mods = MOD_BIT_LALT,
-    .negative_mod_mask = ~(MOD_BIT_LALT | MOD_BIT_LSHIFT),
-    .trigger = KC_RIGHT,
-    .custom_action = navigate_line,
-    .context = (void *) KC_END
-};
+const key_override_t start_line_override = ko_make_with_negmods_and_action(
+    MOD_BIT_LALT, KC_LEFT, ~(MOD_BIT_LALT | MOD_BIT_LSHIFT), navigate_line, (void *) KC_HOME
+);
 
-const key_override_t backspace_line_override = {
-    .layers = (1 << 0),
-    .options = ko_option_activation_trigger_down,
-    .trigger_mods = MOD_BIT_LALT,
-    .negative_mod_mask = ~MOD_BIT_LALT,
-    .trigger = KC_BACKSPACE,
-    .custom_action = delete_line,
-    .context = (void *) KC_HOME
-};
+const key_override_t end_line_override = ko_make_with_negmods_and_action(
+    MOD_BIT_LALT, KC_RIGHT, ~(MOD_BIT_LALT | MOD_BIT_LSHIFT), navigate_line, (void *) KC_END
+);
 
-const key_override_t delete_line_override = {
-    .layers = (1 << 0),
-    .options = ko_option_activation_trigger_down,
-    .trigger_mods = MOD_BIT_LALT,
-    .negative_mod_mask = ~MOD_BIT_LALT,
-    .trigger = KC_DELETE,
-    .custom_action = delete_line,
-    .context = (void *) KC_END
-};
+const key_override_t backspace_line_override = ko_make_with_negmods_and_action(
+    MOD_BIT_LALT, KC_BACKSPACE, ~MOD_BIT_LALT, delete_line, (void *) KC_HOME
+);
+
+const key_override_t delete_line_override = ko_make_with_negmods_and_action(
+    MOD_BIT_LALT, KC_DELETE, ~MOD_BIT_LALT, delete_line, (void *) KC_END
+);
 
 const key_override_t close_window_override = {
     .layers = (1 << 0),
