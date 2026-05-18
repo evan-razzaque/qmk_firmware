@@ -69,11 +69,12 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         .trigger_mods                           = (_modifiers),                              \
         .negative_mod_mask                      = (_negative_mods),                          \
         .trigger                                = (_key),                                    \
+        .suppressed_mods                        = (_modifiers),                              \
         .custom_action                          = (_action),                                 \
         .context                                = (_context),                                \
     })
 
-#define ko_replace_shortcut_with_key(_modifiers, _key, _replacement)                    \
+#define ko_replace_shortcut_with_key(_modifiers, _key, _replacement)                 \
     ((const key_override_t) {                                                        \
         .layers                                 = (1 << 0),                          \
         .options                                = ko_option_activation_trigger_down, \
@@ -83,26 +84,15 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         .replacement                            = (_replacement),                    \
     })
 
-// Prevents activation of the menu bar for programs that have one
-#define alt_key_override(__code) \
-    tap_code(KC_LCTL);\
-    unregister_mods(MOD_MASK_ALT);\
-    \
-    __code\
-    \
-    register_code(KC_LCTL);\
-    register_code(KC_LALT);\
-    unregister_code(KC_LCTL);
-
-#define ko_make_with_macro_config(_trigger_mods, _trigger_key, _replacement)\
-    ((const key_override_t) {\
-        .trigger = (_trigger_key),\
-        .trigger_mods = (_trigger_mods),\
-        .layers = (KO_LAYER),\
-        .negative_mod_mask = (KO_NEG_MODS),\
-        .suppressed_mods = (KO_SUPPRESS_MODS),\
-        .replacement = (_replacement),\
-        .options = (KO_OPTIONS),\
+#define ko_make_with_macro_config(_trigger_mods, _trigger_key, _replacement) \
+    ((const key_override_t) {                                                \
+        .trigger = (_trigger_key),                                           \
+        .trigger_mods = (_trigger_mods),                                     \
+        .layers = (KO_LAYER),                                                \
+        .negative_mod_mask = (KO_NEG_MODS),                                  \
+        .suppressed_mods = (KO_SUPPRESS_MODS),                               \
+        .replacement = (_replacement),                                       \
+        .options = (KO_OPTIONS),                                             \
     })
 
 bool delete_line(bool activated, void *context) {
@@ -110,12 +100,8 @@ bool delete_line(bool activated, void *context) {
 
     uint8_t navigation_keycode = (uint8_t)(uintptr_t) context;
 
-    alt_key_override(
-        register_code(KC_LSFT);
-        tap_code(navigation_keycode);
-        unregister_code(KC_LSFT);
-        tap_code(KC_DELETE);
-    );
+    tap_code16(S(navigation_keycode));
+    tap_code(KC_DELETE);
 
     return false;
 }
@@ -125,21 +111,20 @@ bool delete_line(bool activated, void *context) {
 #define KO_SUPPRESS_MODS MOD_BIT_LALT
 #define KO_OPTIONS ko_option_activation_trigger_down
 
-const key_override_t backspace_line_override = ko_make_with_negmods_and_action(
-    MOD_BIT_LALT, KC_BACKSPACE, ~MOD_BIT_LALT, delete_line, (void *) KC_HOME
-);
-
-const key_override_t delete_line_override = ko_make_with_negmods_and_action(
-    MOD_BIT_LALT, KC_DELETE, ~MOD_BIT_LALT, delete_line, (void *) KC_END
-);
-
 const key_override_t **key_overrides = (const key_override_t *[]) {
     // Navigate to the start and end of a line
     &ko_make_with_macro_config(MOD_BIT_LALT, KC_LEFT, KC_HOME),
     &ko_make_with_macro_config(MOD_BIT_LALT, KC_RIGHT, KC_END),
 
-    &backspace_line_override,
-    &delete_line_override,
+    // Backspace line
+    &ko_make_with_negmods_and_action(
+            MOD_BIT_LALT, KC_BACKSPACE, ~MOD_BIT_LALT, delete_line,
+            (void *) KC_HOME),
+
+    // Delete line
+    &ko_make_with_negmods_and_action(
+            MOD_BIT_LALT, KC_DELETE, ~MOD_BIT_LALT, delete_line,
+            (void *) KC_END),
 
     // Close window
     &ko_make_with_layers_negmods_and_options(MOD_BIT_LALT, KC_W, A(KC_F4),
