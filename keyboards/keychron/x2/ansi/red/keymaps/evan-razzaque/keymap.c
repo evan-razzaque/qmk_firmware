@@ -102,9 +102,9 @@ bool delete_line(bool activated, void *context) {
     uint8_t navigation_keycode = (uint8_t)(uintptr_t) context;
 
     alt_key_override(
-        register_code(KC_LSFT);  
+        register_code(KC_LSFT);
         tap_code(navigation_keycode);
-        unregister_code(KC_LSFT); 
+        unregister_code(KC_LSFT);
         tap_code(KC_DELETE);
     );
 
@@ -156,7 +156,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 
     if (keycode == KO_TOGG && record->event.pressed) {
         dprintf("Key override %s\n",
-            (!key_override_is_enabled()) 
+            (!key_override_is_enabled())
             ? "enabled"
             : "disabled"
         );
